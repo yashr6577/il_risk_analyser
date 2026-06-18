@@ -1,0 +1,73 @@
+"""
+Pydantic schemas for API request/response validation.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, Field
+
+
+# ── Analysis ─────────────────────────────────────────────────────────────────
+
+class AnalysisResponse(BaseModel):
+    """Response returned after report analysis."""
+    session_id: str = Field(..., description="Unique session identifier")
+    analysis: str = Field(..., description="Generated risk analysis in Markdown")
+    filename: str = Field("", description="Original filename of the uploaded report")
+    created_at: str = Field(
+        default_factory=lambda: datetime.utcnow().isoformat(),
+        description="Timestamp of analysis creation",
+    )
+
+
+# ── Chat ─────────────────────────────────────────────────────────────────────
+
+class ChatRequest(BaseModel):
+    """Request body for chat endpoint."""
+    session_id: str = Field(..., description="Session ID from analysis")
+    message: str = Field(..., min_length=1, max_length=5000, description="User message")
+
+
+class ChatResponse(BaseModel):
+    """Non-streaming chat response (used for error cases)."""
+    session_id: str
+    response: str
+    error: Optional[str] = None
+
+
+# ── Health ───────────────────────────────────────────────────────────────────
+
+class HealthResponse(BaseModel):
+    """Health check response."""
+    status: str = "healthy"
+    environment: str = "local"
+    version: str = "1.0.0"
+
+
+# ── Internal Models ──────────────────────────────────────────────────────────
+
+class SessionData(BaseModel):
+    """Internal model for session state."""
+    session_id: str
+    user_id: str
+    report_text: str = ""
+    report_chunks: list[str] = Field(default_factory=list)
+    analysis: str = ""
+    filename: str = ""
+    created_at: str = Field(
+        default_factory=lambda: datetime.utcnow().isoformat(),
+    )
+
+
+class RiskAnalysisResult(BaseModel):
+    """Structured result from risk analysis tool."""
+    executive_summary: str = ""
+    identified_risks: list[str] = Field(default_factory=list)
+    risk_severity: dict[str, list[str]] = Field(default_factory=dict)
+    financial_exposure: str = ""
+    recommendations: list[str] = Field(default_factory=list)
+    underwriter_notes: str = ""
+    full_analysis: str = ""

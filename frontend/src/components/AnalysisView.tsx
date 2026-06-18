@@ -1,0 +1,165 @@
+"use client";
+
+import React, { useMemo } from "react";
+
+// ── Types ───────────────────────────────────────────────────────────────────
+
+interface AnalysisViewProps {
+  analysis: string;
+  filename?: string;
+}
+
+// ── Simple Markdown Renderer ────────────────────────────────────────────────
+
+function renderMarkdown(text: string): string {
+  let html = text;
+
+  // Escape HTML entities first (but preserve our own tags)
+  html = html
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  // Headings (## and ###)
+  html = html.replace(
+    /^### (.+)$/gm,
+    '<h3 class="analysis-h3">$1</h3>'
+  );
+  html = html.replace(
+    /^## (.+)$/gm,
+    '<h2 class="analysis-h2">$1</h2>'
+  );
+  html = html.replace(
+    /^# (.+)$/gm,
+    '<h1 class="analysis-h1">$1</h1>'
+  );
+
+  // Bold
+  html = html.replace(
+    /\*\*(.+?)\*\*/g,
+    '<strong>$1</strong>'
+  );
+
+  // Italic
+  html = html.replace(
+    /\*(.+?)\*/g,
+    '<em>$1</em>'
+  );
+
+  // Unordered lists
+  html = html.replace(
+    /^[\s]*[-*]\s+(.+)$/gm,
+    '<li class="analysis-li">$1</li>'
+  );
+
+  // Wrap consecutive <li> elements in <ul>
+  html = html.replace(
+    /((?:<li class="analysis-li">.*<\/li>\n?)+)/g,
+    '<ul class="analysis-ul">$1</ul>'
+  );
+
+  // Numbered lists
+  html = html.replace(
+    /^\d+\.\s+(.+)$/gm,
+    '<li class="analysis-li-ordered">$1</li>'
+  );
+  html = html.replace(
+    /((?:<li class="analysis-li-ordered">.*<\/li>\n?)+)/g,
+    '<ol class="analysis-ol">$1</ol>'
+  );
+
+  // Horizontal rules
+  html = html.replace(/^---+$/gm, '<hr class="analysis-hr" />');
+
+  // Blockquotes
+  html = html.replace(
+    /^&gt;\s+(.+)$/gm,
+    '<blockquote class="analysis-blockquote">$1</blockquote>'
+  );
+
+  // Code blocks (inline)
+  html = html.replace(
+    /`([^`]+)`/g,
+    '<code class="analysis-code">$1</code>'
+  );
+
+  // Emoji indicators for severity
+  html = html.replace(/🔴/g, '<span class="severity-high">🔴</span>');
+  html = html.replace(/🟡/g, '<span class="severity-medium">🟡</span>');
+  html = html.replace(/🟢/g, '<span class="severity-low">🟢</span>');
+
+  // Paragraphs — wrap lines not already wrapped in block elements
+  html = html.replace(
+    /^(?!<[hluobd]|<li|<hr|<blockquote)(.+)$/gm,
+    '<p class="analysis-p">$1</p>'
+  );
+
+  // Clean up empty paragraphs
+  html = html.replace(/<p class="analysis-p"><\/p>/g, "");
+
+  return html;
+}
+
+// ── Component ───────────────────────────────────────────────────────────────
+
+export default function AnalysisView({ analysis, filename }: AnalysisViewProps) {
+  const renderedHtml = useMemo(() => renderMarkdown(analysis), [analysis]);
+
+  if (!analysis) {
+    return (
+      <div className="analysis-empty" id="analysis-empty-state">
+        <div className="analysis-empty-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          >
+            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <h3 className="analysis-empty-title">No Analysis Yet</h3>
+        <p className="analysis-empty-description">
+          Upload a risk report to generate a comprehensive underwriting analysis
+          powered by Gemini AI.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="analysis-container" id="analysis-view">
+      {/* Header */}
+      <div className="analysis-header">
+        <div className="analysis-header-left">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="analysis-header-icon"
+          >
+            <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <div>
+            <h2 className="analysis-header-title">Risk Analysis Report</h2>
+            {filename && (
+              <span className="analysis-header-filename">{filename}</span>
+            )}
+          </div>
+        </div>
+        <div className="analysis-badge">
+          <span className="analysis-badge-dot" />
+          AI Generated
+        </div>
+      </div>
+
+      {/* Content */}
+      <div
+        className="analysis-content"
+        id="analysis-content"
+        dangerouslySetInnerHTML={{ __html: renderedHtml }}
+      />
+    </div>
+  );
+}
