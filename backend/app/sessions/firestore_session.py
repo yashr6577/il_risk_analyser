@@ -181,6 +181,15 @@ class FirestoreSessionStore:
             role: Message role ('user' or 'assistant').
             content: Message content.
         """
+        from app.config import get_settings
+        settings = get_settings()
+        if settings.use_vertex_sessions:
+            logger.info(
+                "Bypassing Firestore chat history write for session '%s' as it is handled by Vertex AI Session Service",
+                session_id
+            )
+            return
+
         from google.cloud.firestore_v1 import ArrayUnion
 
         message = {

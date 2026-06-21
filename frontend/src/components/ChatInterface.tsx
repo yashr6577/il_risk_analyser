@@ -15,12 +15,17 @@ interface Message {
 
 interface ChatInterfaceProps {
   sessionId: string | null;
+  initialMessages?: Message[];
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
 
-export default function ChatInterface({ sessionId }: ChatInterfaceProps) {
-  const [messages, setMessages] = useState<Message[]>([]);
+export default function ChatInterface({ sessionId, initialMessages = [] }: ChatInterfaceProps) {
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
+
+  useEffect(() => {
+    setMessages(initialMessages);
+  }, [initialMessages]);
   const [inputValue, setInputValue] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);

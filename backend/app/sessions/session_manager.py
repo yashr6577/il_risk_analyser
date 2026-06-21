@@ -33,7 +33,7 @@ def get_session_store():
 
     settings = get_settings()
 
-    if settings.use_firebase_sessions or settings.env == Environment.PROD:
+    if settings.use_firebase_sessions or settings.use_vertex_sessions or settings.env == Environment.PROD:
         from app.sessions.firestore_session import FirestoreSessionStore
 
         project_id = settings.firebase_project_id or settings.project_id
@@ -157,3 +157,15 @@ class SessionManager:
         if session is None:
             return False
         return session.get("user_id") == user_id
+
+    async def list_sessions(self, user_id: str) -> list[dict[str, Any]]:
+        """
+        List all sessions for a user.
+
+        Args:
+            user_id: User identifier.
+
+        Returns:
+            List of session summaries.
+        """
+        return await self._store.list_sessions(user_id)

@@ -221,7 +221,10 @@ A custom regex-based Markdown-to-HTML converter that handles:
 
 **Empty state:** Shows document icon with "No Analysis Yet" message.
 
-**Active state:** Shows header with filename, "AI Generated" badge, and scrollable content.
+**Active state**:
+- Shows header with filename, "AI Generated" badge, and scrollable content.
+- Integrates a **"Download PDF"** action button that triggers `window.print()` to export the report.
+- Renders print-only layout elements (corporate banner and confidentiality footer) that remain hidden on screen (`display: none;`) and display only on print view.
 
 ---
 
@@ -388,6 +391,15 @@ backdrop-filter: blur(20px);
 - **Pre-analysis:** Single column, max-width 800px, centered
 - **Post-analysis:** CSS Grid `grid-template-columns: 1fr 1fr` for 50/50 split
 - **Full viewport:** `height: calc(100vh - var(--header-height))`
+
+### Print / PDF Layout System
+
+The stylesheet includes a comprehensive `@media print` override block that styles the report for paper output:
+- **UI Suppression**: Hides all app headers, navigation toggle buttons, sidebars, upload components, and chat windows.
+- **Color Reset**: Inverts the dark theme to a high-contrast corporate white layout (`background: #ffffff; color: #111827;`) for clean ink/toner preservation.
+- **Typography & Sizing**: Switches body text to Georgia serif font and sets print margins to `2cm` (optimized for A4/Letter sizes).
+- **Severity Pill Badges**: Emojis are styled inside subtle colored outline boxes (red for high, amber for medium, green for low) with standard fonts.
+- **Break Helpers**: Directs page-break margins to avoid splits across elements like headings, footer elements, and blockquotes.
 
 ### Custom Scrollbars
 

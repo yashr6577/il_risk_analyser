@@ -13,7 +13,7 @@ import logging
 import uuid
 from datetime import datetime
 
-from app.agents.risk_agent import get_risk_agent
+from app.agents.agent import get_risk_agent
 from app.services.report_parser import ReportParser
 from app.sessions.session_manager import SessionManager
 
@@ -143,3 +143,15 @@ class AnalysisService:
     ) -> None:
         """Record a chat message in the session history."""
         await self.session_manager.add_chat_message(session_id, role, content)
+
+    async def list_user_sessions(self, user_id: str) -> list[dict]:
+        """
+        List all sessions for a user.
+
+        Args:
+            user_id: User identifier.
+
+        Returns:
+            List of session summaries.
+        """
+        return await self.session_manager.list_sessions(user_id)

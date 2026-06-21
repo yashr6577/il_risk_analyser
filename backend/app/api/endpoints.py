@@ -17,8 +17,14 @@ from typing import AsyncGenerator
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 
-from app.agents.risk_agent import get_risk_agent
-from app.api.schemas import AnalysisResponse, ChatRequest, HealthResponse
+from app.agents.agent import get_risk_agent
+from app.api.schemas import (
+    AnalysisResponse,
+    ChatRequest,
+    HealthResponse,
+    SessionSummaryResponse,
+    SessionDetailResponse,
+)
 from app.config import get_settings
 from app.services.analysis_service import AnalysisService
 
@@ -245,3 +251,93 @@ async def health_check() -> HealthResponse:
         environment=settings.env.value,
         version="1.0.0",
     )
+
+
+# ── GET /api/sessions ────────────────────────────────────────────────────────
+
+@router.get(
+    "/sessions",
+    response_model=list[SessionSummaryResponse],
+    summary="List user sessions",
+    description="List all previous risk analysis sessions for a user.",
+)
+async def list_sessions(
+    user_id: str = "anonymous",
+) -> list[SessionSummaryResponse]:
+    """Retrieve all sessions belonging to the user."""
+    logger.info("List sessions request: user_id=%s", user_id)
+    user_id = sanitize_input(user_id) or "anonymous"
+    try:
+        service = get_analysis_service()
+        sessions = await service.list_user_sessions(user_id)
+        return [
+            SessionSummaryResponse(
+                session_id=s["session_id"],
+                user_id=s["user_id"],
+                filename=s.get("filename", ""),
+                created_at=s["created_at"],
+                updated_at=s["updated_at"],
+            )
+            for s in sessions
+        ]
+    except Exception as e:
+        logger.error("Failed to list sessions for user %s: %s", user_id, str(e), exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to retrieve previous sessions.")
+
+
+# ── GET /api/sessions/{session_id} ───────────────────────────────────────────
+
+@router.get(
+    "/sessions/{session_id}",
+    response_model=SessionDetailResponse,
+    summary="Get session details",
+    description="Retrieve the full analysis and chat history for a previous session.",
+)
+async def get_session_details(
+    session_id: str,
+) -> SessionDetailResponse:
+    """Retrieve full details of a session by ID."""
+    logger.info("Get session details request: session_id=%s", session_id)
+    try:
+        service = get_analysis_service()
+        session_data = await service.get_session_data(session_id)
+        if session_data is None:
+            raise HTTPException(status_code=404, detail="Session not found.")
+        
+        return SessionDetailResponse(
+            session_id=session_data["session_id"],
+            user_id=session_data["user_id"],
+            analysis=session_data.get("analysis", ""),
+            filename=session_data.get("filename", ""),
+            chat_history=session_data.get("chat_history", []),
+            created_at=session_data["created_at"],
+            updated_at=session_data["updated_at"],
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Failed to get session details for %s: %s", session_id, str(e), exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to retrieve session details.")
+
+
+# ── DELETE /api/sessions/{session_id} ────────────────────────────────────────
+
+@router.delete(
+    "/sessions/{session_id}",
+    summary="Delete session",
+    description="Delete a previous risk analysis session.",
+)
+async def delete_session(session_id: str):
+    """Delete a session by ID."""
+    logger.info("Delete session request: session_id=%s", session_id)
+    try:
+        service = get_analysis_service()
+        deleted = await service.session_manager.delete_session(session_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Session not found.")
+        return {"status": "success", "message": "Session deleted."}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Failed to delete session %s: %s", session_id, str(e), exc_info=True)
+        raise HTTPException(status_code=500, detail="Failed to delete session.")

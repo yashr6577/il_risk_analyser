@@ -1085,3 +1085,519 @@ body {
     padding: 12px 16px;
   }
 }
+
+/* ============================================================================
+   App Container & Sidebar Styles
+   ============================================================================ */
+.app-container {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.history-sidebar {
+  width: 280px;
+  border-right: 1px solid var(--border-secondary);
+  background: var(--bg-secondary);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  z-index: 40;
+  animation: slideIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes slideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.sidebar-header {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-secondary);
+  background: var(--bg-glass);
+}
+
+.sidebar-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.close-sidebar-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all var(--transition-fast);
+}
+
+.close-sidebar-btn:hover {
+  color: var(--text-primary);
+  background: var(--border-secondary);
+}
+
+.close-sidebar-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+}
+
+.sidebar-loading,
+.sidebar-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  gap: 8px;
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.session-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  transition: all var(--transition-fast);
+  overflow: hidden;
+}
+
+.session-item:hover {
+  border-color: var(--border-active);
+  background: var(--bg-hover);
+}
+
+.session-item.active {
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.session-info {
+  flex: 1;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.session-filename {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.session-date {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.delete-session-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  margin-right: 8px;
+  border-radius: 4px;
+  transition: all var(--transition-fast);
+}
+
+.delete-session-btn:hover {
+  color: var(--error);
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.delete-session-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* History Toggle Button in Header */
+.history-toggle-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.history-toggle-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-active);
+  background: var(--bg-hover);
+}
+
+.history-toggle-btn.active {
+  color: var(--text-accent);
+  border-color: var(--accent-primary);
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.history-toggle-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Loading Overlay when switching sessions */
+.session-loading-overlay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: 15px;
+  gap: 16px;
+  background: var(--bg-primary);
+  flex: 1;
+}
+
+.session-loading-overlay svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent-primary);
+  animation: spin 1s linear infinite;
+}
+
+.spinner-icon-sm {
+  animation: spin 1s linear infinite;
+  width: 16px;
+  height: 16px;
+}
+
+/* Responsive adjust for sidebar */
+/* Responsive adjust for sidebar */
+@media (max-width: 1024px) {
+  .history-sidebar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* ── Download PDF Action Button & Banner Screens ──────────────────────────── */
+.analysis-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.download-pdf-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  color: var(--text-accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.download-pdf-btn:hover {
+  border-color: var(--border-active);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.download-pdf-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Hide print layout elements on screen */
+.print-only-banner,
+.print-only-footer {
+  display: none;
+}
+
+/* ── Premium Light-Theme Print / PDF Layout ────────────────────────────────── */
+@media print {
+  /* 1. Hide interactive/navigation/chat elements completely */
+  .app-header,
+  .history-sidebar,
+  .chat-container,
+  .analysis-header,
+  .new-analysis-btn,
+  .history-toggle-btn,
+  .dashboard-panel-right,
+  .file-upload-container,
+  .feature-cards,
+  .upload-hero,
+  #app-header,
+  #chat-interface,
+  #analysis-view .analysis-header {
+    display: none !important;
+  }
+
+  /* 2. Expand Layout to Full Page Width */
+  body, .app-layout, .app-container, .app-main, .dashboard-layout, .dashboard-panel-left, .analysis-container {
+    background: #ffffff !important;
+    color: #111827 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* 3. Document Margins and Dimensions */
+  @page {
+    size: A4 portrait;
+    margin: 2cm;
+  }
+
+  /* 4. Display Premium Print Header Banner */
+  .print-only-banner {
+    display: block !important;
+    margin-bottom: 24px;
+  }
+
+  .print-banner-logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .print-logo-icon {
+    width: 48px;
+    height: 48px;
+    color: #4f46e5 !important;
+  }
+
+  .print-banner-title-group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .print-banner-title {
+    font-size: 24px;
+    font-weight: 800;
+    color: #111827 !important;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .print-banner-subtitle {
+    font-size: 11px;
+    font-weight: 600;
+    color: #4b5563 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+
+  .print-banner-divider {
+    border: none;
+    border-top: 2px solid #e5e7eb !important;
+    margin: 16px 0;
+  }
+
+  .print-metadata-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    font-size: 12px;
+    color: #4b5563 !important;
+    background: #f9fafb !important;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb !important;
+  }
+
+  /* 5. Document Content Styles */
+  .analysis-content {
+    overflow-y: visible !important;
+    padding: 0 !important;
+    font-family: Georgia, serif !important;
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+  }
+
+  .analysis-h1 {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    color: #111827 !important;
+    margin: 28px 0 14px !important;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .analysis-h2 {
+    font-size: 16px !important;
+    font-weight: 700 !important;
+    color: #4f46e5 !important;
+    border-bottom: 2px solid #e5e7eb !important;
+    padding-bottom: 6px !important;
+    margin: 32px 0 12px !important;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .analysis-h3 {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: #1f2937 !important;
+    margin: 20px 0 8px !important;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .analysis-p {
+    font-size: 13.5px !important;
+    color: #374151 !important;
+    margin-bottom: 12px !important;
+  }
+
+  .analysis-ul,
+  .analysis-ol {
+    padding-left: 24px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .analysis-li,
+  .analysis-li-ordered {
+    font-size: 13.5px !important;
+    color: #374151 !important;
+    margin-bottom: 6px !important;
+  }
+
+  .analysis-blockquote {
+    padding: 12px 16px !important;
+    border-left: 4px solid #4f46e5 !important;
+    background: #f3f4f6 !important;
+    border-radius: 0 6px 6px 0 !important;
+    margin: 16px 0 !important;
+    font-style: italic !important;
+    color: #374151 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .analysis-code {
+    padding: 2px 6px !important;
+    background: #f3f4f6 !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 4px !important;
+    font-size: 12px !important;
+    font-family: monospace !important;
+    color: #1f2937 !important;
+  }
+
+  .analysis-hr {
+    border-top: 1px solid #e5e7eb !important;
+    margin: 24px 0 !important;
+  }
+
+  /* 6. Severity Badges - Premium print pill borders */
+  .severity-high,
+  .severity-medium,
+  .severity-low {
+    padding: 2px 6px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    border-radius: 4px !important;
+    font-family: sans-serif !important;
+    display: inline-block !important;
+  }
+
+  .severity-high {
+    color: #b91c1c !important;
+    background-color: #fef2f2 !important;
+    border: 1px solid #fee2e2 !important;
+  }
+
+  .severity-medium {
+    color: #b45309 !important;
+    background-color: #fffbeb !important;
+    border: 1px solid #fef3c7 !important;
+  }
+
+  .severity-low {
+    color: #047857 !important;
+    background-color: #ecfdf5 !important;
+    border: 1px solid #d1fae5 !important;
+  }
+
+  /* 7. Display Premium Print Footer Signature */
+  .print-only-footer {
+    display: block !important;
+    margin-top: 48px !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .print-footer-divider {
+    border: none;
+    border-top: 1px solid #e5e7eb !important;
+    margin-bottom: 12px !important;
+  }
+
+  .print-footer-content {
+    display: flex !important;
+    justify-content: space-between !important;
+    font-size: 10px !important;
+    color: #9ca3af !important;
+    font-weight: 500 !important;
+  }
+
+  /* 8. Keep related sections together */
+  h1, h2, h3, h4, h5, h6 {
+    break-after: avoid-page !important;
+    page-break-after: avoid !important;
+  }
+
+  .print-metadata-grid, .print-only-footer, blockquote, hr {
+    break-inside: avoid !important;
+  }
+}

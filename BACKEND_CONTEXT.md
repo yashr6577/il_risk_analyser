@@ -103,7 +103,7 @@ backend/
 │   │   ├── __init__.py
 │   │   ├── prompts.py             # ANALYSIS_SYSTEM_PROMPT, CHAT_SYSTEM_PROMPT, CHUNK_CONTEXT_TEMPLATE
 │   │   ├── tools.py               # analyze_risk_report tool + TF-IDF retrieve_relevant_chunks
-│   │   └── risk_agent.py          # RiskAnalysisAgent class wrapping ADK Agent + Runner
+│   │   └── agent.py               # Dual-purpose: Standalone ADK agent + FastAPI wrapper
 │   │
 │   ├── services/
 │   │   ├── __init__.py
@@ -215,6 +215,61 @@ Stream a contextual chat response.
 }
 ```
 
+### `GET /api/sessions`
+
+Retrieve summaries of all previous analysis sessions for a user.
+
+**Query Parameter:**
+- `user_id` (optional, default: `"anonymous"`) — User identifier
+
+**Response:**
+```json
+[
+  {
+    "session_id": "uuid",
+    "user_id": "anonymous",
+    "filename": "report.pdf",
+    "created_at": "2026-06-18T12:00:00",
+    "updated_at": "2026-06-18T12:00:00"
+  }
+]
+```
+
+### `GET /api/sessions/{session_id}`
+
+Retrieve the full details of a specific session (including analysis and conversation logs).
+
+**Response:**
+```json
+{
+  "session_id": "uuid",
+  "user_id": "anonymous",
+  "analysis": "# Markdown analysis...",
+  "filename": "report.pdf",
+  "chat_history": [
+    {
+      "role": "user",
+      "content": "What is the premium adjustment?",
+      "timestamp": "2026-06-18T12:05:00"
+    }
+  ],
+  "created_at": "2026-06-18T12:00:00",
+  "updated_at": "2026-06-18T12:05:00"
+}
+```
+
+### `DELETE /api/sessions/{session_id}`
+
+Delete a previous risk analysis session from database storage.
+
+**Response:**
+```json
+{
+  "status": "success",
+  "message": "Session deleted."
+}
+```
+
 ### Input Sanitization
 
 All user inputs go through `sanitize_input()`:
@@ -226,7 +281,7 @@ All user inputs go through `sanitize_input()`:
 
 ## Google ADK Agent
 
-**File:** `app/agents/risk_agent.py`
+**File:** `app/agents/agent.py`
 
 ### `RiskAnalysisAgent` Class
 
@@ -378,8 +433,8 @@ A Python function registered as an ADK tool. The analysis agent invokes this dur
 **File:** `app/sessions/session_manager.py`
 
 `get_session_store()` auto-detects the environment:
-- `ENV=local` → `LocalSessionStore` (in-memory Python dict)
-- `ENV=prod` → `FirestoreSessionStore` (Google Cloud Firestore)
+- `ENV=local` (and `use_vertex_sessions=false`) → `LocalSessionStore` (in-memory Python dict)
+- `ENV=prod` OR `use_vertex_sessions=true` OR `use_firebase_sessions=true` → `FirestoreSessionStore` (Google Cloud Firestore)
 
 ### Session Data Schema
 
@@ -408,7 +463,8 @@ A Python function registered as an ADK tool. The analysis agent invokes this dur
 
 ### `FirestoreSessionStore` (`app/sessions/firestore_session.py`)
 - Lazy `firestore.AsyncClient` initialization
-- Uses `ArrayUnion` for atomic chat history append
+- Uses `ArrayUnion` for atomic chat history append (when `use_vertex_sessions` is disabled)
+- **Combined Session Handling**: If `use_vertex_sessions` is enabled, `add_chat_message` bypasses writing `chat_history` to Firestore (saving database write operations) because the dynamic conversation turns are persisted in the cloud by Vertex AI Session Service. Static data (report text, chunks, and analysis) is written once to Firestore on initial upload to build the contextual system prompts.
 - Documents stored in configurable collection (default: `risk_sessions`)
 - Ordered listing with user-scoped queries
 

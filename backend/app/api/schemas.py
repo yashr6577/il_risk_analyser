@@ -47,6 +47,35 @@ class HealthResponse(BaseModel):
     version: str = "1.0.0"
 
 
+# ── Session History ──────────────────────────────────────────────────────────
+
+class SessionSummaryResponse(BaseModel):
+    """Summary of a user session for listing."""
+    session_id: str = Field(..., description="Unique session identifier")
+    user_id: str = Field(..., description="Owner user identifier")
+    filename: str = Field("", description="Name of the uploaded file")
+    created_at: str = Field(..., description="Timestamp of session creation")
+    updated_at: str = Field(..., description="Timestamp of last update")
+
+
+class ChatMessageSchema(BaseModel):
+    """Schema representing an individual chat message in history."""
+    role: str = Field(..., description="Role of the message sender")
+    content: str = Field(..., description="Content of the message")
+    timestamp: str = Field(..., description="Timestamp of the message")
+
+
+class SessionDetailResponse(BaseModel):
+    """Detailed view of a session including static analysis and history."""
+    session_id: str = Field(..., description="Unique session identifier")
+    user_id: str = Field(..., description="Owner user identifier")
+    analysis: str = Field(..., description="Markdown generated analysis")
+    filename: str = Field("", description="Name of the uploaded file")
+    chat_history: list[ChatMessageSchema] = Field(default_factory=list, description="Chat message history list")
+    created_at: str = Field(..., description="Timestamp of session creation")
+    updated_at: str = Field(..., description="Timestamp of last update")
+
+
 # ── Internal Models ──────────────────────────────────────────────────────────
 
 class SessionData(BaseModel):

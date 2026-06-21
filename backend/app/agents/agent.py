@@ -1,17 +1,26 @@
 """
 Risk Analysis Agent using Google Agent Development Kit (ADK).
 
-Wraps Google ADK Agent and Runner to provide:
-- Initial report analysis using Gemini 2.5 Pro
-- Contextual chat follow-ups using Gemini 2.5 Flash
-- Streaming responses for real-time frontend rendering
-- Session-aware state management
+This module serves dual purposes:
+  1. Standalone ADK agent — run via `adk web app` or `adk run app/agents`
+  2. FastAPI integration — used by the backend API via RiskAnalysisAgent wrapper
+
+The `root_agent` at module level is the single Agent instance used in both modes.
+ADK CLI discovers it via __init__.py; FastAPI uses it through the wrapper class.
 """
 
 from __future__ import annotations
 
 import logging
+import os
+import sys
 from typing import AsyncGenerator
+
+# Ensure the parent directory of 'app' is in sys.path so that absolute imports work when run via ADK CLI.
+_current_dir = os.path.dirname(os.path.abspath(__file__))
+_backend_dir = os.path.dirname(os.path.dirname(_current_dir))
+if _backend_dir not in sys.path:
+    sys.path.insert(0, _backend_dir)
 
 from google import genai
 from google.adk.agents import Agent
@@ -19,32 +28,62 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
+# Load environment variables from nearest .env file.
+# - ADK CLI mode: ADK loads app/agents/.env first, then this picks up backend/.env
+#   (with override=False, agent-level vars take precedence)
+# - FastAPI mode: This loads backend/.env into os.environ
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from app.agents.prompts import (
     ANALYSIS_SYSTEM_PROMPT,
     CHAT_SYSTEM_PROMPT,
     CHUNK_CONTEXT_TEMPLATE,
 )
 from app.agents.tools import analyze_risk_report, retrieve_relevant_chunks
-from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+
+# ── ADK Root Agent ───────────────────────────────────────────────────────────
+# Single Agent instance shared between ADK CLI and FastAPI backend.
+#
+# ADK CLI: discovered via __init__.py → `from .agent import root_agent`
+#   Users can paste a risk report and interact with the agent directly.
+#
+# FastAPI: RiskAnalysisAgent._get_analysis_agent() returns this same instance.
+
+root_agent = Agent(
+    name="risk_analysis_agent",
+    model=os.environ.get("GEMINI_ANALYSIS_MODEL", "gemini-2.5-pro"),
+    instruction=ANALYSIS_SYSTEM_PROMPT,
+    tools=[analyze_risk_report],
+)
+
+
+# ── FastAPI Wrapper ──────────────────────────────────────────────────────────
 
 class RiskAnalysisAgent:
     """
     ADK-based agent for insurance risk report analysis and Q&A.
 
-    Uses two Gemini models:
-    - Gemini 2.5 Pro: Deep analysis of uploaded reports
-    - Gemini 2.5 Flash: Fast conversational follow-ups
+    Wraps Google ADK Agent and Runner to provide:
+    - Initial report analysis using Gemini 2.5 Pro (via root_agent)
+    - Contextual chat follow-ups using Gemini 2.5 Flash
+    - Streaming responses for real-time frontend rendering
+    - Session-aware state management
     """
 
     def __init__(self) -> None:
+        from app.config import get_settings
+
         self._settings = get_settings()
         self._client = None
-        self._analysis_agent = None
         self._chat_agent = None
-        
+
         # Configure Vertex AI Session Service or default to InMemory Session Service
         if self._settings.use_vertex_sessions:
             from google.adk.sessions import VertexAiSessionService
@@ -62,7 +101,7 @@ class RiskAnalysisAgent:
         else:
             self._session_service = InMemorySessionService()
             logger.info("In-memory session service activated")
-            
+
         self._initialize_client()
 
     def _initialize_client(self) -> None:
@@ -87,19 +126,12 @@ class RiskAnalysisAgent:
         self._client = genai.Client(**kwargs)
 
     def _get_analysis_agent(self) -> Agent:
-        """Get or create the analysis agent (Gemini 2.5 Pro)."""
-        if self._analysis_agent is None:
-            self._analysis_agent = Agent(
-                name="risk_analysis_agent",
-                model=self._settings.gemini_analysis_model,
-                instruction=ANALYSIS_SYSTEM_PROMPT,
-                tools=[analyze_risk_report],
-            )
-            logger.info(
-                "Analysis agent created with model: %s",
-                self._settings.gemini_analysis_model,
-            )
-        return self._analysis_agent
+        """Get the analysis agent (Gemini 2.5 Pro).
+
+        Returns the module-level root_agent — the same Agent instance
+        used by both ADK CLI and this FastAPI wrapper.
+        """
+        return root_agent
 
     def _get_chat_agent(self) -> Agent:
         """Get or create the chat agent (Gemini 2.5 Flash)."""

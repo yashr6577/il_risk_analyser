@@ -148,9 +148,54 @@ export default function AnalysisView({ analysis, filename }: AnalysisViewProps) 
             )}
           </div>
         </div>
-        <div className="analysis-badge">
-          <span className="analysis-badge-dot" />
-          AI Generated
+        <div className="analysis-header-actions">
+          <button
+            className="download-pdf-btn"
+            onClick={() => window.print()}
+            title="Download PDF Report"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Download PDF
+          </button>
+          <div className="analysis-badge">
+            <span className="analysis-badge-dot" />
+            AI Generated
+          </div>
+        </div>
+      </div>
+
+      {/* Print-Only Premium Corporate Header Banner */}
+      <div className="print-only-banner">
+        <div className="print-banner-logo">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="print-logo-icon"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <div className="print-banner-title-group">
+            <span className="print-banner-title">Risk Report Analyzer</span>
+            <span className="print-banner-subtitle">Automated Underwriting & Risk Assessment System</span>
+          </div>
+        </div>
+        <hr className="print-banner-divider" />
+        <div className="print-metadata-grid">
+          <div><strong>Document:</strong> {filename || "Unnamed Report"}</div>
+          <div><strong>Generated on:</strong> {new Date().toLocaleString()}</div>
+          <div><strong>Source Model:</strong> Gemini 2.5 Pro (ADK Agent)</div>
+          <div><strong>Assessment Status:</strong> AI-Completed</div>
         </div>
       </div>
 
@@ -160,6 +205,15 @@ export default function AnalysisView({ analysis, filename }: AnalysisViewProps) 
         id="analysis-content"
         dangerouslySetInnerHTML={{ __html: renderedHtml }}
       />
+
+      {/* Print-Only Corporate Footer */}
+      <div className="print-only-footer">
+        <hr className="print-footer-divider" />
+        <div className="print-footer-content">
+          <span>Confidential Underwriting Assessment Report — Risk Report Analyzer (Gemini AI Powered)</span>
+          <span>RESTRICTED USE</span>
+        </div>
+      </div>
     </div>
   );
 }
